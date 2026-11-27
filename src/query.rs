@@ -81,14 +81,6 @@ impl InspectorTab {
             Self::Session => "Session",
         }
     }
-    pub const fn key(self) -> &'static str {
-        match self {
-            Self::Fields => "tab-fields",
-            Self::Json => "tab-json",
-            Self::Timeline => "tab-timeline",
-            Self::Session => "tab-session",
-        }
-    }
 }
 #[derive(Clone, Copy)]
 pub enum TimelineKind {

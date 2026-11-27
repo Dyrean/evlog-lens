@@ -1,5 +1,8 @@
-use super::theme::{ACCENT_HEX, LOGO_TILE_HEX, MINT_HEX, c};
-use rune::{El, LineCap, Shape, canvas};
+use super::theme::{ACCENT_HEX, LOGO_TILE_HEX, MINT_HEX, hex_color, line, raised};
+use gpui_kit::{
+    ElementId, IntoElement, PathBuilder, Role, TestSupportExt as _, canvas, div, point, prelude::*,
+    px,
+};
 use std::path::Path;
 
 const SIZE: f32 = 64.0;
@@ -14,28 +17,67 @@ const LINES: [([f32; 2], [f32; 2], f32, &str); 4] = [
     ([21.0, 35.0], [26.0, 35.0], 2.5, MINT_HEX),
 ];
 
-pub(super) fn logo(size: f32) -> El {
-    let ring: Vec<_> = (0..=64)
-        .map(|i| {
-            let angle = i as f32 * std::f32::consts::TAU / 64.0;
-            [
-                CENTER[0] + RADIUS * angle.cos(),
-                CENTER[1] + RADIUS * angle.sin(),
-            ]
-        })
-        .collect();
-    let mut shape = Shape::new().stroke(ring, RING_WIDTH, c(ACCENT_HEX));
-    for (start, end, width, color) in LINES {
-        shape = shape.line(start, end, width, LineCap::Round, c(color));
-    }
-    canvas(shape.view_box(SIZE, SIZE))
-        .key("lens-logo")
-        .size(size, size)
-        .radius(size * CORNER / SIZE)
-        .fill(c(LOGO_TILE_HEX))
-        .role("img")
-        .label("Evlog Lens logo")
+pub(super) fn logo(id: impl Into<ElementId>, size: f32) -> impl IntoElement {
+    let radius = (size * CORNER / SIZE).round();
+    div()
+        .id(id)
+        .test_support()
+        .role(Role::Image)
+        .aria_label("Evlog Lens logo")
+        .w(px(size))
+        .h(px(size))
+        .flex_none()
+        .rounded(px(radius))
+        .bg(raised())
+        .border_1()
+        .border_color(line())
+        .overflow_hidden()
+        .child(
+            canvas(
+                |_, _, _| {},
+                move |bounds, _, window, _| {
+                    let sx = bounds.size.width / px(SIZE);
+                    let sy = bounds.size.height / px(SIZE);
+                    let scale = (sx + sy) * 0.5;
+                    let origin = bounds.origin;
+
+                    let mut ring = PathBuilder::stroke(px(RING_WIDTH * scale));
+                    for i in 0..=64 {
+                        let angle = i as f32 * std::f32::consts::TAU / 64.0;
+                        let p = point(
+                            origin.x + px((CENTER[0] + RADIUS * angle.cos()) * sx),
+                            origin.y + px((CENTER[1] + RADIUS * angle.sin()) * sy),
+                        );
+                        if i == 0 {
+                            ring.move_to(p);
+                        } else {
+                            ring.line_to(p);
+                        }
+                    }
+                    if let Ok(path) = ring.build() {
+                        window.paint_path(path, hex_color(ACCENT_HEX));
+                    }
+
+                    for (start, end, width, color) in LINES {
+                        let mut stroke = PathBuilder::stroke(px(width * scale));
+                        stroke.move_to(point(
+                            origin.x + px(start[0] * sx),
+                            origin.y + px(start[1] * sy),
+                        ));
+                        stroke.line_to(point(
+                            origin.x + px(end[0] * sx),
+                            origin.y + px(end[1] * sy),
+                        ));
+                        if let Ok(path) = stroke.build() {
+                            window.paint_path(path, hex_color(color));
+                        }
+                    }
+                },
+            )
+            .size_full(),
+        )
 }
+
 fn svg() -> String {
     use std::fmt::Write;
     let mut svg = format!(
@@ -48,11 +90,17 @@ fn svg() -> String {
         CENTER[0], CENTER[1]
     );
     for (start, end, width, color) in LINES {
-        writeln!(svg,r#"  <path d="M{} {} {} {}" stroke="{color}" stroke-width="{width}" stroke-linecap="round"/>"#,start[0],start[1],end[0],end[1]).expect("formatting a String cannot fail");
+        writeln!(
+            svg,
+            r#"  <path d="M{} {} {} {}" stroke="{color}" stroke-width="{width}" stroke-linecap="round"/>"#,
+            start[0], start[1], end[0], end[1]
+        )
+        .expect("formatting a String cannot fail");
     }
     svg.push_str("</svg>\n");
     svg
 }
+
 pub(crate) fn export_logo(path: &Path) -> Result<(), String> {
     std::fs::write(path, svg()).map_err(|e| format!("Could not export logo: {e}"))
 }

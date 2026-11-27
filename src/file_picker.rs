@@ -1,4 +1,4 @@
-// shortcut: import dialogs are unparented; use Rune's dialogs once they support multi-selection.
+// Native multi-file import picker backed by XDG FileChooser portal on Linux and rfd on macOS/Windows.
 use std::{future::Future, path::PathBuf, pin::Pin};
 
 pub type Selection = Result<Option<Vec<PathBuf>>, String>;

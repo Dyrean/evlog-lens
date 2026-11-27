@@ -5,10 +5,13 @@ edition = "2024"
 license = "MIT"
 
 [dependencies]
-rune = { git = "https://github.com/anomalyco/rune", rev = "781e2b6d87cd5f32d6f4365956fad4baaf24ee50", default-features = false, features = ["native-file-dialog", "accessibility"] }
+gpui-kit = "0.11.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 chrono = "0.4"
+
+[dev-dependencies]
+gpui-kit = { version = "0.11.0", features = ["test-support"] }
 
 [profile.dev]
 debug = 0
